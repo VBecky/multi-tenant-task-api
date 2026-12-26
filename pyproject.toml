@@ -1,0 +1,22 @@
+[project]
+name = "multi-tenant-task-api"
+version = "0.1.0"
+description = "Multi-Tenant Task Management & Audit Log API"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py", "*_test.py"]
+testpaths = ["apps", "tests"]
+
+[tool.ruff]
+exclude = ["**/migrations/**", ".venv"]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ"]
+ignore = ["DJ008"]
+
+[tool.ruff.format]
+quote-style = "double"

@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: task_api
+          POSTGRES_USER: migration_user
+          POSTGRES_PASSWORD: migration-pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U migration_user -d task_api"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DJANGO_SECRET_KEY: ci-only-secret-key-with-enough-length
+      DATABASE_URL: postgres://migration_user:migration-pass@localhost:5432/task_api
+      REDIS_URL: redis://localhost:6379/0
+      CELERY_BROKER_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py migrate --noinput
+      - run: python manage.py spectacular --validate --file /tmp/schema.yml
+      - name: Create restricted app login and run full suite as app role on PostgreSQL
+        run: |
+          PGPASSWORD=migration-pass psql -h localhost -U migration_user -d task_api -c "CREATE ROLE app_login LOGIN PASSWORD 'app-pass' NOSUPERUSER NOBYPASSRLS;"
+          python manage.py grant_app_role --role app_login
+          DATABASE_URL=postgres://app_login:app-pass@localhost:5432/task_api TEST_DB_NAME=task_api pytest -q --reuse-db
+      - name: Dependency vulnerability scan
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+      - name: Docker build
+        run: docker build -t multi-tenant-task-api:ci .
