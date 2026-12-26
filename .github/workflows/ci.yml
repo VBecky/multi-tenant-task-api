@@ -51,9 +51,9 @@ jobs:
       - run: python manage.py spectacular --validate --file /tmp/schema.yml
       - name: Create restricted app login and run full suite as app role on PostgreSQL
         run: |
-          PGPASSWORD=migration-pass psql -h localhost -U migration_user -d task_api -c "CREATE ROLE app_login LOGIN PASSWORD 'app-pass' NOSUPERUSER NOBYPASSRLS;"
+          python -c "import psycopg; psycopg.connect('postgres://migration_user:migration-pass@localhost:5432/task_api', autocommit=True).execute(\"CREATE ROLE app_login LOGIN PASSWORD 'app-pass' NOSUPERUSER NOBYPASSRLS\")"
           python manage.py grant_app_role --role app_login
-          DATABASE_URL=postgres://app_login:app-pass@localhost:5432/task_api TEST_DB_NAME=task_api pytest -q --reuse-db
+          DJANGO_SETTINGS_MODULE=config.settings.test DATABASE_URL=postgres://app_login:app-pass@localhost:5432/task_api TEST_DB_NAME=task_api pytest -q --reuse-db
       - name: Dependency vulnerability scan
         run: |
           pip install pip-audit
