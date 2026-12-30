@@ -259,11 +259,12 @@ Executed test evidence:
 - [`docs/operations.md`](docs/operations.md) — database roles, deployment,
   backup/restore, and retention rules.
 
-## Project status
+## Scope & next steps
 
-This is a backend portfolio project that demonstrates multi-tenant SaaS
-design, database-level security, and specification-driven development with
-test evidence. It is not a hosted production service: production hosting, a
-real email provider, load testing, and penetration testing are deployment
-steps that depend on the target environment, and they are listed honestly in
-the final implementation report instead of being claimed as done.
+This project demonstrates multi-tenant SaaS design, database-level security,
+and specification-driven development with test evidence — built
+production-style throughout (restricted DB role, forced RLS, encrypted queued
+payloads, CI against real PostgreSQL). Deployment is configuration: hosting,
+an email provider, and environment secrets (see `docs/operations.md`).
+Next steps for a hosted launch: load testing and a penetration test against
+the target environment.
